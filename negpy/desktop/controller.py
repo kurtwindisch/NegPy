@@ -9475,9 +9475,17 @@ class AppController(QObject):
             # The roll and frame number belong to the frame, never to the open one.
             own = self.session.config_for_asset(f).metadata
             meta = replace(self.state.config.metadata, capture_roll=own.capture_roll, capture_frame=own.capture_frame)
-            params = replace(self.state.config, metadata=meta)
+            params = self._with_frame_setup(replace(self.state.config, metadata=meta), f)
         params = self._with_sibling_crosstalk(params, f)
         return resolve_asset_hdr(resolve_asset_stitch(resolve_asset_rgbscan(params, f), f), f)
+
+    def _with_frame_setup(self, params: WorkspaceConfig, f: dict) -> WorkspaceConfig:
+        """*params* decoding and printing by *f*'s own Setup, which can differ from the open frame's."""
+        rigged = scan_setups.with_setup(params, self.session.scan_setup_for(f))
+        if rigged.process.linear_raw != params.process.linear_raw:
+            # The bounds were measured on the other decode.
+            rigged = replace(rigged, process=replace(rigged.process, **invalidate_local_bounds(params.process)))
+        return rigged
 
     def _with_sibling_crosstalk(self, params: WorkspaceConfig, f: dict) -> WorkspaceConfig:
         """A default half takes its sibling's crosstalk: the calibration belongs to the scanner-film pair."""
