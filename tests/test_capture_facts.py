@@ -106,6 +106,7 @@ def test_an_unedited_frame_exports_its_own_roll_and_frame_not_the_open_ones():
         state=SimpleNamespace(current_file_hash="open", config=open_config),
         session=SimpleNamespace(repo=MagicMock(load_file_settings=lambda h: None), config_for_asset=lambda f: own),
         _with_sibling_crosstalk=lambda params, f: params,
+        _with_frame_setup=lambda params, f: params,
     )
     meta = AppController._batch_params_for(ctrl, {"hash": "b", "path": "/scans/R7/b.tif"}).metadata  # ty: ignore[invalid-argument-type]
     assert (meta.capture_roll, meta.capture_frame, meta.film) == ("", 7, "Portra")
