@@ -7,6 +7,7 @@ from negpy.desktop.controller import AppController
 from negpy.services.assets import rolls
 from negpy.services.assets.capture_facts import capture_facts, scan_film
 from negpy.desktop.session import AppState
+from negpy.features.process.models import ProcessMode
 from negpy.services.assets.rolls import folder_roll_id_for_path, recognize_folder, roll_defaults, roll_for_id, saved_rolls
 
 from negpy.services.assets import scan_setup as scan_setups
@@ -32,6 +33,7 @@ def _controller(as_roll=False, capture_req=None):
     c._set_roll_cards = MethodType(AppController._set_roll_cards, c)
     c._card_values = AppController._card_values
     c.session.pending_scan_setups = {}
+    c.session.untold_scans = set()
     c._name_scan_setups = MethodType(AppController._name_scan_setups, c)
     c._scanner_setup = MethodType(AppController._scanner_setup, c)
     c._RGB_SCAN_MODE_BY_ROLL_KEY = AppController._RGB_SCAN_MODE_BY_ROLL_KEY
@@ -290,9 +292,8 @@ def test_capture_without_as_roll_records_on_its_folders_own_roll():
 
 
 def _rgb_req(roll_name, **kw):
-    return SimpleNamespace(
-        white_mode=False, rgb_mode=True, white_process_mode="auto", roll_name=roll_name, frame_number=1, as_roll=True, **kw
-    )
+    fields = {"white_mode": False, "rgb_mode": True, "white_process_mode": "auto", "frame_number": 1, "as_roll": True}
+    return SimpleNamespace(roll_name=roll_name, **{**fields, **kw})
 
 
 def test_single_capture_records_trichrome_mode_off_on_its_roll():
@@ -385,6 +386,17 @@ def test_a_film_scanner_scan_holds_its_setup_for_discovery():
     assert list(c.session.pending_scan_setups.values()) == [scan_setups.rig("scanner", "narrowband", scan_setups.ORIGIN_SCAN)]
 
 
+@pytest.mark.parametrize("told, linear", [("auto", False), (ProcessMode.BW, True), (ProcessMode.C41, False)])
+def test_a_white_light_capture_decodes_by_the_film_it_was_told(told, linear):
+    c = _controller(capture_req=_rgb_req("R1", white_mode=True, white_process_mode=told))
+
+    AppController._on_capture_finished(c, ["/hot/R1/R1_Frame001.ARW"])
+
+    assert list(c.session.pending_scan_setups.values()) == [scan_setups.ScanSetup("camera", "white", linear, scan_setups.ORIGIN_CAPTURE)]
+    assert next(iter(c._pending_capture_imports.values())).linear_raw is linear
+    assert c.session.untold_scans == set()
+
+
 def test_a_white_light_capture_holds_a_white_camera_setup():
     req = SimpleNamespace(white_mode=False, rgb_mode=False, white_process_mode="auto", roll_name="R1", frame_number=1, as_roll=True)
     c = _controller(capture_req=req)
@@ -392,3 +404,6 @@ def test_a_white_light_capture_holds_a_white_camera_setup():
     AppController._on_capture_finished(c, ["/hot/R1/R1_Frame001.ARW"])
 
     assert list(c.session.pending_scan_setups.values()) == [scan_setups.rig("camera", "white", scan_setups.ORIGIN_CAPTURE)]
+    # Told no film: the frame's Setup decides the decode when the frame opens.
+    assert len(c.session.untold_scans) == 1
+    assert next(iter(c._pending_capture_imports.values())).linear_raw is None

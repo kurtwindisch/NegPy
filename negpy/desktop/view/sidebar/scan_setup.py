@@ -65,7 +65,7 @@ class ScanSetupSidebar(BaseSidebar):
         self.wb_header = section_subheader(tr("White Balance"))
         self.linear_raw_btn = SegmentedChoice(
             (("ph.palette", tr("Camera WB")), ("np.sliders", tr("Linear RAW"))),
-            tr("Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light."),
+            tr("Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light or B&W."),
             data=(False, True),
         )
         # Grayed rather than hidden where it has no effect, so a frame's value stays in view.

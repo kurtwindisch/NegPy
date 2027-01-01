@@ -333,7 +333,7 @@ En **arbeidskopi** er en versjon av dette bildet som du beholder under et navn, 
 
 Hver endring du har gjort, den nyeste øverst (de siste 100). **Nå** markerer den gjeldende tilstanden; etter en angring vises senere trinn som **Angret** til neste redigering. Klikk et trinn for å gå tilbake til det. **⋮** eller høyreklikk → **Eksporter denne versjonen…** eksporterer en tidligere tilstand. **Sammenlign med dette trinnet** åpner **Før / etter** med det trinnet til venstre, på den gjeldende beskjæringen din. Trykk `\` for å lukke den.
 
-<!-- panel:film src:5697c73c -->
+<!-- panel:film src:93f4e614 -->
 ### 10.1 Oppsett
 
 Hva filmen er, og hvordan du skannet den. Disse valgene bestemmer hvilke kort og kontroller som vises.
@@ -345,7 +345,7 @@ Hva filmen er, og hvordan du skannet den. Disse valgene bestemmer hvilke kort og
 *   **Skannet med** (fold): hvordan du skannet dette bildet.
 *   **Kamera / Filmskanner**: hva dette bildet ble skannet med, lest fra filen til du velger noe. Et valg angir også skanneren i fanen Skann. Uten et åpent bilde setter det opp neste skanning.
 *   **Hvitt lys / Smalbåndslys** (ikke for et S/H-negativ): lyset bak negativet, for eksempel en lysboks (hvitt) eller en Scanlight (smalbånd). Et valg er også lyset for nye filer.
-*   **Hvitbalanse** (kamera): **Kamera-WB** bruker kameraets hvitbalanse. **Lineær RAW** dekoder nøytralt, for smalbåndslys. Kamera og Lys stiller den inn.
+*   **Hvitbalanse** (kamera): **Kamera-WB** bruker kameraets hvitbalanse. **Lineær RAW** dekoder nøytralt. Smalbåndslys og S/H starter med den.
 *   **Bruk på hele rullen**: gir hvert bilde på rullen valgene til dette bildet.
 *   **Autoroter rullen**: snur alle bildene rett vei (§4.2).
 

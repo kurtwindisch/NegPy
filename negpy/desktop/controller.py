@@ -338,9 +338,13 @@ class _PendingCaptureImport:
     paper_profile: Optional[str] = None  # the light's print stock, applied under the Setup card's guard
 
 
-def _rig_fields(light: str) -> dict:
-    """The decode and print stock the scanning-setup rule gives a camera under `light`."""
-    linear_raw, paper = scan_setup_values("camera", light)
+# The film a white-light capture is told; Auto is told none.
+_TOLD_FILM = {WhiteCaptureMode.E6: ProcessMode.E6, WhiteCaptureMode.BW: ProcessMode.BW, WhiteCaptureMode.C41: ProcessMode.C41}
+
+
+def _rig_fields(light: str, film: str = "") -> dict:
+    """The decode and print stock the scanning-setup rule gives a camera under `light` for `film`."""
+    linear_raw, paper = scan_setup_values("camera", light, film)
     return {"linear_raw": linear_raw, "paper_profile": paper}
 
 
@@ -2754,7 +2758,9 @@ class AppController(QObject):
             key = scan_setups.setup_key(asset["hash"])
             if key not in setups:
                 own = self.session.scan_setup_for(asset)
-                rig = scan_setups.rig(capture or own.capture, light or own.light, scan_setups.ORIGIN_PICKED)
+                is_open = asset["hash"] == self.state.current_file_hash
+                film = self.state.config.process.process_mode if is_open else self.session.opening_process_mode(asset)
+                rig = scan_setups.rig(capture or own.capture, light or own.light, scan_setups.ORIGIN_PICKED, film)
                 setups[key] = rig if linear_raw is None else replace(rig, linear_raw=bool(linear_raw))
             by_setup.setdefault(setups[key], []).append(asset)
         for setup, assets in by_setup.items():
@@ -4090,13 +4096,33 @@ class AppController(QObject):
         Silently apply the process mode detected for a new white-light capture of unknown
         film. Never overrides a saved or user-edited mode (only that import asks for it).
         """
-        if not detected_mode or detected_mode == self.state.config.process.process_mode:
+        if not detected_mode:
+            return
+        idx, files = self.state.selected_file_idx, self.state.uploaded_files
+        if 0 <= idx < len(files):
+            self._refilm_scan_setups([files[idx]], detected_mode)
+        if detected_mode == self.state.config.process.process_mode:
             return
         path = self.state.current_file_path or ""
         self.state.config = with_scanner_positive_default(with_process_mode(self.state.config, detected_mode), path)
         self.state.is_dirty = True
         if positive_decode(self.state.config.process) and path:
             # The buffer was decoded for the transfer; a finished image's Positive decodes by its encoding.
+            QTimer.singleShot(0, lambda: self._reload_if_open(path))
+
+    def _refilm_scan_setups(self, assets: List[dict], film: str) -> None:
+        """White Balance by the rule for the *film* NegPy read on *assets*. The open frame decodes again when it changes."""
+        before = self.session.current_scan_setup()
+        self.session.refilm_scan_setups(assets, film)
+        now, process = self.session.current_scan_setup(), self.state.config.process
+        if now is None or now == before or now.linear_raw == process.linear_raw:
+            return
+        # The bounds were measured on the other decode.
+        self.state.config = replace(
+            self.state.config, process=replace(process, linear_raw=now.linear_raw, **invalidate_local_bounds(process))
+        )
+        self.state.is_dirty = True
+        if path := self.state.current_file_path:
             QTimer.singleShot(0, lambda: self._reload_if_open(path))
 
     def _reload_if_open(self, path: str) -> None:
@@ -7740,6 +7766,8 @@ class AppController(QObject):
         """Film Mode *mode* for *roll_id*, or for the open frame in no roll and those beside it with no edit that no
         reading set before. It changes no saved edit and not the settings that a new frame starts from."""
         state, earlier = self.state, self.session.last_batch
+        # Before the batch, so that an Undo of the Film Mode leaves White Balance as it is.
+        self._refilm_scan_setups(self._frames_taking_read_film(roll_id), mode)
         config = with_scanner_positive_default(with_process_mode(state.config, mode), state.current_file_path or "")
         with self.session.recording_batch(tr("Film Mode")) as batch:
             if roll_id is None:
@@ -7753,6 +7781,23 @@ class AppController(QObject):
         self._redraw_dotted_thumbnails()
         self._thumbnail_render_announced = False  # it would replace the message, which Undo stands beside
         self.set_status((_FILM_SET if roll_id is None else _ROLL_FILM_SET)[mode], _FILM_SET_MS)
+
+    def _frames_taking_read_film(self, roll_id: Optional[str]) -> List[dict]:
+        """The loaded frames whose Film Mode a reading for *roll_id*, or for the frames in no roll, sets: the open one,
+        and those with no edit that hold no Film Mode of their own."""
+        repo, state = self.session.repo, self.state
+        saved = repo.load_file_settings_many([f["hash"] for f in state.uploaded_files])
+
+        def takes(f: dict) -> bool:
+            if f["hash"] == state.current_file_hash:
+                return True
+            if f["hash"] in saved or f.get("process_mode") or rolls.frame_roll(repo, state.active_roll_id, f) != roll_id:
+                return False
+            if roll_id is None:
+                return f["hash"] not in state.loose_film
+            return "film" not in rolls.frame_override_cards(repo, roll_id, rolls.unforked_hash(f["hash"]))
+
+        return [f for f in state.uploaded_files if takes(f)]
 
     def _keep_film_read(self, mode: ProcessMode, roll_id: str, batch: FrameBatch) -> None:
         """Reset Roll drops the Film Mode that *batch* gave *roll_id*. Its frames then start from the reading, until Undo."""
@@ -8386,10 +8431,12 @@ class AppController(QObject):
     def cancel_scan(self) -> None:
         self.scan_worker.cancel()
 
-    def _name_scan_setups(self, paths: List[str], setup: "scan_setups.ScanSetup") -> None:
-        """Hold *setup* for *paths* until discovery hashes them and stores it."""
+    def _name_scan_setups(self, paths: List[str], setup: "scan_setups.ScanSetup", untold: bool = False) -> None:
+        """Hold *setup* for *paths* until discovery hashes them and stores it. *untold*: the scan was told no film."""
         for path in paths:
-            self.session.pending_scan_setups[os.path.normcase(os.path.abspath(path))] = setup
+            key = os.path.normcase(os.path.abspath(path))
+            self.session.pending_scan_setups[key] = setup
+            (self.session.untold_scans.add if untold else self.session.untold_scans.discard)(key)
 
     def _scanner_setup(self) -> "scan_setups.ScanSetup":
         return scan_setups.rig(scan_setups.SCANNER, scan_setups.default_light(self.session.repo), scan_setups.ORIGIN_SCAN)
@@ -9406,7 +9453,10 @@ class AppController(QObject):
         single = bool(req is not None and (getattr(req, "single_capture", False) or getattr(req, "blend_capture", False)))
         channels = tuple(getattr(req, "channels", ("R", "G", "B")) or ()) if req is not None else ("R", "G", "B")
         light = scan_setups.NARROWBAND if rgb and not white else scan_setups.WHITE
-        self._name_scan_setups(main, scan_setups.rig(scan_setups.CAMERA, light, scan_setups.ORIGIN_CAPTURE))
+        told = _TOLD_FILM.get(WhiteCaptureMode(req.white_process_mode)) if white else None
+        self._name_scan_setups(
+            main, scan_setups.rig(scan_setups.CAMERA, light, scan_setups.ORIGIN_CAPTURE, told or ""), untold=not white and not rgb
+        )
         if rgb and not white and single:
             record_capture_mode(self.session.repo, main[0], BLEND if getattr(req, "blend_capture", False) else SINGLE)
         if rgb and not white and not single and channels != ("R", "G", "B"):
@@ -9440,16 +9490,12 @@ class AppController(QObject):
         capture_roll = getattr(req, "roll_name", "") if req is not None else ""
         capture_frame = getattr(req, "frame_number", None) if req is not None else None
         if white:  # slides / B&W negatives force a positive process
-            mode = WhiteCaptureMode(req.white_process_mode)
-            target = {WhiteCaptureMode.E6: ProcessMode.E6, WhiteCaptureMode.BW: ProcessMode.BW, WhiteCaptureMode.C41: ProcessMode.C41}.get(
-                mode
-            )
             self._pending_capture_imports[_capture_import_key(main[0])] = _PendingCaptureImport(
-                process_mode=target,
-                detect_mode=target is None,
+                process_mode=told,
+                detect_mode=told is None,
                 capture_roll=capture_roll,
                 capture_frame=capture_frame,
-                **_rig_fields("white"),
+                **_rig_fields("white", told or ""),
             )
         elif rgb:
             # Narrowband RGB exposures carry no broadband orange-mask signal for the classifier,
@@ -9466,7 +9512,7 @@ class AppController(QObject):
             self._pending_capture_imports[_capture_import_key(main[0])] = _PendingCaptureImport(
                 capture_roll=capture_roll,
                 capture_frame=capture_frame,
-                **_rig_fields("white"),
+                paper_profile=_rig_fields("white")["paper_profile"],  # its Setup holds the decode, by the film it opens with
             )
         # The capture shot these three exposures for one frame, in red/green/blue order
         # (CaptureResult.paths), so hand discovery the triplet instead of asking it to

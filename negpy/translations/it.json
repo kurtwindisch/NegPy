@@ -481,7 +481,7 @@
   "Camera (in use)": "Fotocamera (in uso)",
   "Camera Live View": "Live View della fotocamera",
   "Camera WB": "Bil. bianco fotocamera",
-  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light.": "Bil. bianco fotocamera usa il bilanciamento del bianco della fotocamera, mentre RAW lineare decodifica in modo neutro, per luce a banda stretta.",
+  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light or B&W.": "Bil. bianco fotocamera usa il bilanciamento del bianco della fotocamera, mentre RAW lineare decodifica in modo neutro, per luce a banda stretta o B/N.",
   "Camera connected (USB)": "Fotocamera collegata (USB)",
   "Camera control failed: {exc}. Reconnect and try again.": "Controllo della fotocamera non riuscito: {exc}. Ricollegala e riprova.",
   "Camera disconnected": "Fotocamera scollegata",

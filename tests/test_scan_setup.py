@@ -22,6 +22,11 @@ class TestScanSetupValues(unittest.TestCase):
     def test_camera_white_light_is_the_only_as_shot_wb_decode(self):
         self.assertEqual(scan_setup_values("camera", "white"), (False, "neutral"))
 
+    def test_a_bw_film_decodes_linear_under_white_light(self):
+        self.assertEqual(scan_setup_values("camera", "white", ProcessMode.BW), (True, "neutral"))
+        for film in (ProcessMode.C41, ProcessMode.E6, ""):
+            self.assertEqual(scan_setup_values("camera", "white", film), (False, "neutral"), film)
+
     def test_camera_narrowband(self):
         self.assertEqual(scan_setup_values("camera", "narrowband"), (True, "pakon"))
 

@@ -20,6 +20,7 @@ from negpy.infrastructure.loaders.source_kind import with_scanner_positive_defau
 from negpy.infrastructure.scanners.params import FilmType
 from negpy.infrastructure.storage.repository import StorageRepository
 from negpy.services.assets import rolls
+from negpy.services.assets import scan_setup as scan_setups
 from negpy.services.assets.capture_facts import record_capture_facts
 from negpy.services.assets.sidecar import write_sidecar
 from negpy.services.assets.thumbnails import asset_thumbnail_key
@@ -813,3 +814,48 @@ def test_a_frame_with_its_own_film_mode_in_the_roll_keeps_it(desk):
 
     _read(desk)
     assert _modes(desk) == [ProcessMode.E6, ProcessMode.E6, ProcessMode.BW]
+
+
+def _camera_bw(desk):
+    """The same desk with camera RAWs, which open as B&W because the last roll was B&W; h3 was opened before."""
+    session, state = desk.session, desk.state
+    session.repo.save_global_setting("sticky_config", {"process_mode": ProcessMode.BW})
+    state.uploaded_files = [{"name": f"{h}.nef", "path": f"/c/{h}.nef", "hash": h, "scanner_source": False} for h in ("h1", "h2", "h3")]
+    state.current_file_path = "/c/h2.nef"
+    session.repo.save_file_settings("h3", session.config_for_asset(state.uploaded_files[1]), file_path="/c/h3.nef")
+    session.store_scan_setups(state.uploaded_files)
+    state.config = session.config_for_asset(state.uploaded_files[1])
+
+
+@pytest.mark.parametrize("in_roll", [True, False])
+def test_a_color_reading_gives_back_the_cameras_white_balance(desk, in_roll):
+    _camera_bw(desk)
+    if in_roll:
+        _open_roll(desk)
+    files, session = desk.state.uploaded_files, desk.session
+    assert desk.state.config.process.linear_raw and session.config_for_asset(files[0]).process.linear_raw
+    _read(desk, ProcessMode.C41)
+    assert desk.state.config.process.process_mode == ProcessMode.C41
+    assert not desk.state.config.process.linear_raw and not session.config_for_asset(files[0]).process.linear_raw
+    assert session.config_for_asset(files[2]).process.linear_raw, "a saved edit keeps its decode"
+
+    desk.undo_last_batch()
+    assert desk.state.config.process.process_mode == ProcessMode.BW
+    assert not desk.state.config.process.linear_raw, "Undo takes back the Film Mode alone"
+
+
+@pytest.mark.parametrize("carried", [ProcessMode.C41, ProcessMode.BW])
+def test_a_new_capture_that_reads_bw_decodes_linear(desk, qapp, carried):
+    session, state = desk.session, desk.state
+    session.repo.save_global_setting("sticky_config", {"process_mode": carried})
+    asset = {"name": "c.nef", "path": "/c/c.nef", "hash": "c1", "scanner_source": False}
+    state.uploaded_files = [asset]
+    state.selected_file_idx, state.current_file_hash, state.current_file_path = 0, "c1", asset["path"]
+    session.set_scan_setup([asset], scan_setups.rig("camera", "white", scan_setups.ORIGIN_CAPTURE))
+    state.config = session.config_for_asset(asset)
+    loads = []
+    desk.load_file = lambda path, **_: loads.append(path)
+    desk._apply_detected_mode(str(ProcessMode.BW))
+    qapp.processEvents()
+    assert state.config.process.process_mode == ProcessMode.BW and state.config.process.linear_raw
+    assert loads == [asset["path"]]

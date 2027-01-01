@@ -481,7 +481,7 @@
   "Camera (in use)": "카메라(사용중)",
   "Camera Live View": "카메라 라이브 뷰",
   "Camera WB": "카메라 WB",
-  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light.": "카메라 WB는 카메라의 화이트 밸런스를 쓰고, 선형 RAW는 협대역 광에 맞게 중립으로 디코딩합니다.",
+  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light or B&W.": "카메라 WB는 카메라의 화이트 밸런스를 쓰고, 선형 RAW는 협대역 광이나 흑백에 맞게 중립으로 디코딩합니다.",
   "Camera connected (USB)": "카메라 연결됨(USB)",
   "Camera control failed: {exc}. Reconnect and try again.": "카메라 제어 실패: {exc}. 다시 연결하고 다시 시도해 보세요.",
   "Camera disconnected": "카메라 연결이 끊어졌습니다.",

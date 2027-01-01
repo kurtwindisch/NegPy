@@ -481,7 +481,7 @@
   "Camera (in use)": "カメラ（使用中）",
   "Camera Live View": "カメラのライブビュー",
   "Camera WB": "カメラWB",
-  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light.": "カメラ WB はカメラのホワイトバランスを使い、リニア RAW はナローバンド光向けにニュートラルにデコードします。",
+  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light or B&W.": "カメラ WB はカメラのホワイトバランスを使い、リニア RAW はナローバンド光や白黒向けにニュートラルにデコードします。",
   "Camera connected (USB)": "カメラ接続（USB）",
   "Camera control failed: {exc}. Reconnect and try again.": "カメラ制御に失敗しました: {exc}。再接続してもう一度お試しください。",
   "Camera disconnected": "カメラが切断されました",

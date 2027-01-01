@@ -481,7 +481,7 @@
   "Camera (in use)": "Kamera (in Gebrauch)",
   "Camera Live View": "Kamera-Live-View",
   "Camera WB": "Kamera-WB",
-  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light.": "Kamera-WB nutzt den Weißabgleich der Kamera. Linear RAW dekodiert neutral, für schmalbandiges Licht.",
+  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light or B&W.": "Kamera-WB nutzt den Weißabgleich der Kamera. Linear RAW dekodiert neutral, für schmalbandiges Licht oder S/W.",
   "Camera connected (USB)": "Kamera verbunden (USB)",
   "Camera control failed: {exc}. Reconnect and try again.": "Kamerasteuerung fehlgeschlagen: {exc}. Verbinde neu und versuche es erneut.",
   "Camera disconnected": "Kamera getrennt",

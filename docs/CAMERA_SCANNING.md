@@ -214,8 +214,8 @@ times out. NegPy pairs the `_IR` file with the frame it was shot for, by name an
 `Frame001_IR` with `Frame001`, or with the red exposure `Frame001_R` of a triplet. It aligns the
 infrared shot to the picture for **IR Removal** on the Retouch card, and the Film Strip hides the
 file. An `_IR` file with no such frame beside it shows as a frame of its own. Each scanned frame
-takes the decode its light implies: white light keeps the camera's white balance, Trichrome
-and Single Exposure decode Linear RAW; a frame already edited keeps its own.
+takes the decode its light and film imply: white light keeps the camera's white balance, except for
+B&W, which decodes Linear RAW, as do Trichrome and Single Exposure; a frame already edited keeps its own.
 
 **Narrowband light.** Narrowband LEDs separate the dye layers more cleanly than white light, so
 colors render more saturated. The *Digital (Adobe RGB)* print stock prints them through ideal

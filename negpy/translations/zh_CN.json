@@ -481,7 +481,7 @@
   "Camera (in use)": "相机被占用",
   "Camera Live View": "相机实时取景",
   "Camera WB": "相机白平衡",
-  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light.": "相机白平衡使用相机的白平衡，线性 RAW 以中性方式解码，适用于窄带光。",
+  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light or B&W.": "相机白平衡使用相机的白平衡，线性 RAW 以中性方式解码，适用于窄带光或黑白。",
   "Camera connected (USB)": "相机已连接（USB）",
   "Camera control failed: {exc}. Reconnect and try again.": "相机控制失败：{exc}。请重新连接后再试。",
   "Camera disconnected": "相机已断开",

@@ -481,7 +481,7 @@
   "Camera (in use)": "Máy ảnh (đang được dùng)",
   "Camera Live View": "Xem trực tiếp từ máy ảnh",
   "Camera WB": "WB máy ảnh",
-  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light.": "WB máy ảnh dùng cân bằng trắng của máy ảnh, còn RAW tuyến tính giải mã trung tính, cho ánh sáng dải hẹp.",
+  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light or B&W.": "WB máy ảnh dùng cân bằng trắng của máy ảnh, còn RAW tuyến tính giải mã trung tính, cho ánh sáng dải hẹp hoặc ảnh đen trắng.",
   "Camera connected (USB)": "Đã kết nối máy ảnh (USB)",
   "Camera control failed: {exc}. Reconnect and try again.": "Điều khiển máy ảnh thất bại: {exc}. Hãy kết nối lại rồi thử lại.",
   "Camera disconnected": "Đã ngắt kết nối máy ảnh",

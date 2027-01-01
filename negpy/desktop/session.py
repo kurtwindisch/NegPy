@@ -1232,6 +1232,8 @@ class DesktopSessionManager(QObject):
         # Stored Setup records by base hash, and those a capture or scan names for a path not yet hashed.
         self._scan_setups: dict[str, scan_setups.ScanSetup] = {}
         self.pending_scan_setups: dict[str, scan_setups.ScanSetup] = {}
+        # Those of them whose scan was told no film: White Balance follows the Film Mode the frame opens with.
+        self.untold_scans: set[str] = set()
         migrate_legacy(self.repo)
         migrate_legacy_export_destination(self.repo)
         migrate_auto_crop_sticky_row(self.repo)
@@ -1665,7 +1667,9 @@ class DesktopSessionManager(QObject):
         setup = (
             self.scan_setup_for(asset)
             if asset
-            else scan_setups.rig(scan_setups.CAMERA, scan_setups.default_light(self.repo), scan_setups.ORIGIN_FILE)
+            else scan_setups.rig(
+                scan_setups.CAMERA, scan_setups.default_light(self.repo), scan_setups.ORIGIN_FILE, config.process.process_mode
+            )
         )
         return scan_setups.with_setup(replace(config, process=new_process), setup)
 
@@ -1677,17 +1681,49 @@ class DesktopSessionManager(QObject):
             self._scan_setups.update(scan_setups.load(self.repo, [key]))
         if key in self._scan_setups:
             return self._scan_setups[key]
-        pending = self.pending_scan_setups.get(os.path.normcase(os.path.abspath(asset.get("path") or "")))
+        asset_path = os.path.normcase(os.path.abspath(asset.get("path") or ""))
+        pending = self.pending_scan_setups.get(asset_path)
         if pending is not None:
+            if asset_path in self.untold_scans:
+                return scan_setups.rig(pending.capture, pending.light, pending.origin, self._fresh_film(asset))
             return pending
         saved = self.repo.load_file_settings(asset["hash"]) if asset.get("hash") else None
         saved = saved if isinstance(saved, WorkspaceConfig) else None
-        setup = scan_setups.inferred(scan_setups.capture_of(asset), saved, scan_setups.default_light(self.repo))
-        if saved is None and (kept := self.repo.get_global_setting(scan_setups.ROLL_WHITE_BALANCE_KEY)) and isinstance(kept, dict):
+        capture, light = scan_setups.capture_of(asset), scan_setups.default_light(self.repo)
+        if saved is not None:
+            return scan_setups.inferred(capture, saved, light)
+        return self._with_kept_white_balance(asset, scan_setups.inferred(capture, None, light, self._fresh_film(asset)))
+
+    def _with_kept_white_balance(self, asset: dict, setup: "scan_setups.ScanSetup") -> "scan_setups.ScanSetup":
+        """*setup* with the White Balance that *asset*'s roll held before it moved to the Setup (ROLL_WHITE_BALANCE_KEY)."""
+        kept = self.repo.get_global_setting(scan_setups.ROLL_WHITE_BALANCE_KEY)
+        if kept and isinstance(kept, dict):
             roll_id = rolls.frame_roll(self.repo, self.state.active_roll_id, asset)
             if roll_id in kept:
-                setup = replace(setup, linear_raw=bool(kept[roll_id]))
+                return replace(setup, linear_raw=bool(kept[roll_id]))
         return setup
+
+    def _fresh_film(self, asset: dict) -> str:
+        """The Film Mode *asset* opens with when it has no edit, in the order _hydrate_asset_config resolves it.
+        It reads no Setup, because the Setup's White Balance depends on it."""
+        config = DEFAULT_WORKSPACE_CONFIG
+        carried = load_sticky_config(self.repo) if self.state.sticky_settings_enabled else None
+        if carried is not None and any("process_mode" in r.fields for r in load_sticky_rows(self.repo)):
+            config = with_process_mode(config, carried.process.process_mode)
+        config = self._with_capture_facts(self._with_read_film(config, asset), asset.get("path") or "")
+        config = self._overlay_roll_defaults(config, asset, fresh=True)
+        return str(resolve_asset_process_mode(config, asset).process.process_mode)
+
+    def refilm_scan_setups(self, assets: Sequence[dict], film: str) -> None:
+        """Set White Balance again for each of *assets* whose *film* NegPy has read since its Setup was stored.
+        A picked Setup, one read from an edit and a film scanner's stay as they are."""
+        for asset in assets:
+            own = self.scan_setup_for(asset)
+            if own.origin not in (scan_setups.ORIGIN_FILE, scan_setups.ORIGIN_CAPTURE):
+                continue
+            read = self._with_kept_white_balance(asset, scan_setups.rig(own.capture, own.light, own.origin, film))
+            if read != own:
+                self.set_scan_setup([asset], read)
 
     def current_scan_setup(self) -> Optional["scan_setups.ScanSetup"]:
         """The open frame's Setup; None with no frame open."""
@@ -1710,7 +1746,9 @@ class DesktopSessionManager(QObject):
         scan_setups.save(self.repo, records)
         self._scan_setups.update({k: setup for k, (setup, _path) in records.items()})
         for a in keys.values():
-            self.pending_scan_setups.pop(os.path.normcase(os.path.abspath(a.get("path") or "")), None)
+            asset_path = os.path.normcase(os.path.abspath(a.get("path") or ""))
+            self.pending_scan_setups.pop(asset_path, None)
+            self.untold_scans.discard(asset_path)
 
     def forget_scan_setups(self) -> None:
         """Drop the cached records, after the store was cleared."""

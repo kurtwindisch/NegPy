@@ -551,7 +551,7 @@ Ogni modifica che hai fatto, la più recente in alto (le ultime 100). **Ora** in
 
 Questi riquadri contengono ciò che i fotogrammi di un rullino condividono: la pellicola, come è stata scansionata e le misurazioni del rullino. Ogni riquadro ha la scelta Fotogramma | Rullino ([§1](#fotogramma-o-rullino)). La riga sopra i riquadri nomina i riquadri che questo fotogramma mantiene per sé. Un riquadro chiuso dice che cosa contiene, per esempio **Disattivato** o **Mezzo formato**.
 
-<!-- panel:film src:5697c73c -->
+<!-- panel:film src:93f4e614 -->
 ### 10.1 Configurazione
 
 Che pellicola è e come l'hai scansionata. Queste scelte decidono quali riquadri e controlli compaiono.
@@ -563,7 +563,7 @@ Che pellicola è e come l'hai scansionata. Queste scelte decidono quali riquadri
 *   **Scansionato con** (sezione ripiegabile): come hai scansionato questo fotogramma.
 *   **Fotocamera / Scanner per pellicola**: con cosa è stato scansionato questo fotogramma, letto dal file finché non ne scegli uno. La scelta imposta anche lo scanner della scheda Scansione. Senza fotogrammi aperti, imposta la prossima scansione.
 *   **Luce bianca / Luce a banda stretta** (non per un negativo B/N): la luce dietro il negativo, come un visore luminoso (bianca) o uno Scanlight (banda stretta). La scelta vale anche come luce per i nuovi file.
-*   **Bilanciamento del bianco** (fotocamera): **Bil. bianco fotocamera** usa il bilanciamento del bianco della fotocamera. **RAW lineare** decodifica in modo neutro, per la luce a banda stretta. Fotocamera e Luce lo impostano.
+*   **Bilanciamento del bianco** (fotocamera): **Bil. bianco fotocamera** usa il bilanciamento del bianco della fotocamera. **RAW lineare** decodifica in modo neutro. La luce a banda stretta e il B/N partono da qui.
 *   **Usa su tutto il rullino**: dà a ogni fotogramma del rullino le scelte di questo fotogramma.
 *   **Orienta il rullino**: ruota ogni fotogramma nel verso giusto (§4.2).
 

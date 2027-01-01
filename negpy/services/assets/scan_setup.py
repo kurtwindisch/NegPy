@@ -35,9 +35,9 @@ class ScanSetup:
         return scan_setup_values(self.capture, self.light)[1]
 
 
-def rig(capture: str, light: str, origin: str) -> ScanSetup:
-    """A record whose White Balance follows the rig's rule."""
-    return ScanSetup(capture, light, scan_setup_values(capture, light)[0], origin)
+def rig(capture: str, light: str, origin: str, film: str = "") -> ScanSetup:
+    """A record whose White Balance follows the rule for the rig and its *film*, a ProcessMode or "" when unknown."""
+    return ScanSetup(capture, light, scan_setup_values(capture, light, film)[0], origin)
 
 
 def setup_key(file_hash: str) -> str:
@@ -62,11 +62,12 @@ def capture_of(asset: dict) -> str:
     return SCANNER if scanner else CAMERA
 
 
-def inferred(capture: str, saved: Optional[WorkspaceConfig], light: str) -> ScanSetup:
+def inferred(capture: str, saved: Optional[WorkspaceConfig], light: str, film: str = "") -> ScanSetup:
     """The record for a scan with none: *capture*, and the light its saved edit shows, else *light*.
+    With no edit, White Balance follows the *film* it opens with. An edit keeps its own.
     A Color print on Pakon is a narrowband rig, on Neutral or from a camera's own white balance a white one."""
     if saved is None:
-        return rig(capture, light, ORIGIN_FILE)
+        return rig(capture, light, ORIGIN_FILE, film)
     proc = saved.process
     read = None
     paper = saved.exposure.paper_profile if proc.process_mode == ProcessMode.C41 else ""

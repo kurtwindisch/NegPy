@@ -99,6 +99,68 @@ class TestSession(_WithRepo):
         self.session.config_for_asset(self.raw)
         self.assertEqual(scan_setups.load(self.repo, ["h1"]), {})
 
+    def _carry(self, mode: str) -> None:
+        self.repo.save_global_setting("sticky_config", {"process_mode": mode})
+
+    def test_a_fresh_bw_camera_frame_decodes_linear_and_keeps_its_setup(self):
+        self._light("white")
+        self._carry(ProcessMode.BW)
+        self.session.store_scan_setups([self.raw])
+        self.assertEqual(self.session.scan_setup_for(self.raw), scan_setups.ScanSetup("camera", "white", True, "file"))
+        config = self.session.config_for_asset(self.raw)
+        self.assertEqual((config.process.process_mode, config.process.linear_raw), (ProcessMode.BW, True))
+
+        self._carry(ProcessMode.C41)  # a later Film Mode does not move a stored Setup
+        self.assertTrue(self.session.config_for_asset(self.raw).process.linear_raw)
+        later = {**self.raw, "path": f"{self.tmp.name}/c.nef", "hash": "h3"}
+        self.assertFalse(self.session.config_for_asset(later).process.linear_raw)
+
+    def test_the_rolls_film_mode_decides_before_the_carried_one(self):
+        self._light("white")
+        self._carry(ProcessMode.C41)
+        roll_id = rolls.create_virtual_roll(self.repo, "R", [self.raw["path"]])
+        rolls.set_roll_defaults(self.repo, roll_id, process_mode=ProcessMode.BW)
+        self.assertTrue(self.session.config_for_asset(self.raw).process.linear_raw)
+        self.assertFalse(self.session.config_for_asset({**self.raw, "path": "/other/c.nef", "hash": "h3"}).process.linear_raw)
+
+    def test_the_film_used_for_white_balance_is_the_one_the_frame_opens_with(self):
+        for carried in (ProcessMode.C41, ProcessMode.BW):
+            for enabled in (True, False):
+                self._carry(carried)
+                self.session.state.sticky_settings_enabled = enabled
+                opens = self.session.config_for_asset(self.raw).process.process_mode
+                self.assertEqual(self.session._fresh_film(self.raw), opens, (carried, enabled))
+
+    def test_an_edited_bw_frame_keeps_the_cameras_white_balance(self):
+        self._light("white")
+        edit = with_process_mode(WorkspaceConfig(), ProcessMode.BW)
+        self.repo.save_file_settings("h1", edit, file_path=self.raw["path"])
+        self.session.store_scan_setups([self.raw])
+        self.assertFalse(self.session.scan_setup_for(self.raw).linear_raw)
+        self.assertFalse(self.session.config_for_asset(self.raw).process.linear_raw)
+
+    def test_a_capture_told_no_film_takes_the_film_it_opens_with(self):
+        self._carry(ProcessMode.BW)
+        key = os.path.normcase(os.path.abspath(self.raw["path"]))
+        for untold in (False, True):
+            self.session.pending_scan_setups[key] = scan_setups.rig("camera", "white", scan_setups.ORIGIN_CAPTURE)
+            if untold:
+                self.session.untold_scans.add(key)
+            self.assertEqual(self.session.scan_setup_for(self.raw).linear_raw, untold)
+        self.session.store_scan_setups([self.raw])
+        self.assertEqual(self.session.untold_scans, set())
+        self.assertTrue(self.session.scan_setup_for(self.raw).linear_raw)
+
+    def test_a_film_reading_moves_only_a_setup_nobody_picked(self):
+        self._light("white")
+        self._carry(ProcessMode.BW)
+        picked = {**self.raw, "path": f"{self.tmp.name}/c.nef", "hash": "h3"}
+        self.session.store_scan_setups([self.raw, self.tif])
+        self.session.set_scan_setup([picked], scan_setups.ScanSetup("camera", "white", True, PICKED))
+        self.session.refilm_scan_setups([self.raw, self.tif, picked], ProcessMode.C41)
+        setups = [self.session.scan_setup_for(a).linear_raw for a in (self.raw, self.tif, picked)]
+        self.assertEqual(setups, [False, True, True])
+
     def test_stored_frames_keep_their_light_when_the_default_changes(self):
         self._light("white")
         self.session.store_scan_setups([self.raw, self.tif])

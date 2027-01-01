@@ -151,7 +151,7 @@ Come viene presentata la stampa. Gli altri cursori di ogni effetto compaiono qua
 *   **Portanegativi limato**: **Larghezza** disegna una cornice nera irregolare attorno all'immagine, come fa un portanegativi da camera oscura limato per allargarlo. **Ruvidità**, **Riflesso** (un alone grigio fuori dalla cornice) e **Angoli** la modellano.
 *   **Bordo**: **Larghezza** mette un passe-partout attorno alla stampa. **Peso inferiore** rende più largo il lato inferiore, come in un passe-partout da cornice. **Colore**: **Bianco carta** si adegua alla carta, **Personalizzato** usa un colore che scegli.
 
-<!-- panel:film src:53780f88 -->
+<!-- panel:film src:2acb4fbd -->
 ## 10.1 Configurazione
 
 Che pellicola è e come l'hai scansionata. Queste scelte decidono quali riquadri e controlli compaiono.
@@ -163,7 +163,7 @@ Che pellicola è e come l'hai scansionata. Queste scelte decidono quali riquadri
 *   **Scansionato con** (sezione ripiegabile): come hai scansionato questo fotogramma.
 *   **Fotocamera / Scanner per pellicola**: con cosa è stato scansionato questo fotogramma, letto dal file finché non ne scegli uno. La scelta imposta anche lo scanner della scheda Scansione. Senza fotogrammi aperti, imposta la prossima scansione.
 *   **Luce bianca / Luce a banda stretta** (non per un negativo B/N): la luce dietro il negativo, come un visore luminoso (bianca) o uno Scanlight (banda stretta). La scelta vale anche come luce per i nuovi file.
-*   **Bilanciamento del bianco** (fotocamera): **Bil. bianco fotocamera** usa il bilanciamento del bianco della fotocamera. **RAW lineare** decodifica in modo neutro, per la luce a banda stretta. Fotocamera e Luce lo impostano.
+*   **Bilanciamento del bianco** (fotocamera): **Bil. bianco fotocamera** usa il bilanciamento del bianco della fotocamera. **RAW lineare** decodifica in modo neutro. La luce a banda stretta e il B/N partono da qui.
 *   **Usa su tutto il rullino**: dà a ogni fotogramma del rullino le scelte di questo fotogramma.
 *   **Orienta il rullino**: ruota ogni fotogramma nel verso giusto (§4.2).
 

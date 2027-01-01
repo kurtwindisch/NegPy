@@ -6092,6 +6092,7 @@ class TestDiscoveryProgressPopup(unittest.TestCase):
         req.channels = ("R", "G", "B")
         self.controller._last_capture_req = req
         self.mock_session_manager.pending_scan_setups = {}
+        self.mock_session_manager.untold_scans = set()
 
         first_paths = ["/roll/frame1_R.dng", "/roll/frame1_G.dng", "/roll/frame1_B.dng"]
         second_paths = ["/roll/frame2_R.dng", "/roll/frame2_G.dng", "/roll/frame2_B.dng"]

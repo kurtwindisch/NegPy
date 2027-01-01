@@ -481,7 +481,7 @@
   "Camera (in use)": "Kamera (i bruk)",
   "Camera Live View": "Kamera direktevisning",
   "Camera WB": "Kamera-WB",
-  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light.": "Kamera-WB bruker kameraets hvitbalanse, og lineær RAW dekoder nøytralt, for smalbåndslys.",
+  "Camera WB uses the camera's white balance, and Linear RAW decodes neutral, for narrowband light or B&W.": "Kamera-WB bruker kameraets hvitbalanse, og lineær RAW dekoder nøytralt, for smalbåndslys eller S/H.",
   "Camera connected (USB)": "Kamera tilkoblet (USB)",
   "Camera control failed: {exc}. Reconnect and try again.": "Kamerastyring mislyktes: {exc}. Koble til igjen og prøv på nytt.",
   "Camera disconnected": "Kamera frakoblet",

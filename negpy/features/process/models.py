@@ -443,12 +443,14 @@ def with_source_encoding(config: "WorkspaceConfig", encoding: str) -> "Workspace
 SCAN_SETUP_PAPERS = ("neutral", "pakon")
 
 
-def scan_setup_values(capture: str, light: str) -> tuple[bool, str]:
+def scan_setup_values(capture: str, light: str, film: str = "") -> tuple[bool, str]:
     """(linear_raw, paper_profile) for a scanning rig — capture is "auto"/"camera"/"scanner", light
-    is "white"/"narrowband". A camera under white light is the only combination that wants the
-    as-shot-WB decode; Auto decodes as a camera, since a scanner's TIFF takes no RAW decode.
+    is "white"/"narrowband", *film* a ProcessMode or "" when unknown. A camera under white light is the
+    only rig that wants the as-shot-WB decode, and not for B&W, which has no color to balance. Auto
+    decodes as a camera, since a scanner's TIFF takes no RAW decode.
     Narrowband light prints on the Pakon minilab stock, white light on Digital."""
-    return capture == "scanner" or light != "white", "pakon" if light == "narrowband" else "neutral"
+    linear_raw = capture == "scanner" or light != "white" or film == ProcessMode.BW
+    return linear_raw, "pakon" if light == "narrowband" else "neutral"
 
 
 def scan_setup_rig(saved) -> tuple[str, str]:

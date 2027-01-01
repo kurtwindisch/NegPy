@@ -168,7 +168,7 @@ How the print is presented. The other sliders of each effect show once its first
 *   **Filed Carrier**: **Width** draws a rough black frame around the picture, as a darkroom negative carrier that was filed wider does. **Roughness**, **Flare** (a gray glow outside the frame) and **Corners** shape it.
 *   **Border**: **Width** puts a mat around the print. **Bottom Weight** makes the bottom wider, as on a framing mat. **Color**: **Paper White** matches the paper, **Custom** uses a color you pick.
 
-<!-- panel:film src:5697c73c -->
+<!-- panel:film src:93f4e614 -->
 ## 10.1 Setup
 
 What the film is and how you scanned it. These choices decide which cards and controls show.
@@ -180,7 +180,7 @@ What the film is and how you scanned it. These choices decide which cards and co
 *   **Scanned With** (fold): how you scanned this frame.
 *   **Camera / Film Scanner**: what you scanned this frame with, read from the file until you pick one. A pick also sets the Scan tab's scanner. With no frame open, it sets the next scan.
 *   **White Light / Narrowband Light** (not for a B&W negative): the light behind the negative, such as a lightbox (white) or a Scanlight (narrowband). A pick also applies to new files.
-*   **White Balance** (camera): **Camera WB** uses the camera's white balance. **Linear RAW** decodes neutral, for narrowband light. Camera and Light set it.
+*   **White Balance** (camera): **Camera WB** uses the camera's white balance. **Linear RAW** decodes neutral. Narrowband light and B&W start on it.
 *   **Use on Whole Roll**: gives the whole roll this frame's choices.
 *   **Auto Orient Roll**: turns every frame upright (§4.2).
 
