@@ -1,5 +1,6 @@
 import importlib
 import os
+import struct
 import threading
 import time
 
@@ -10,10 +11,11 @@ from negpy.features.rgbscan.logic import classify_channel, group_triplets, probe
 from negpy.infrastructure.capture import gphoto
 from negpy.infrastructure.capture.base import BulbRelease, CaptureSettings
 from negpy.infrastructure.capture.gphoto import GphotoCamera
-from negpy.infrastructure.capture.raw_demosaic import linear_demosaic
+from negpy.infrastructure.capture.raw_demosaic import linear_demosaic, recorded_exposure
 from negpy.infrastructure.capture.scanlight import Scanlight
 from negpy.infrastructure.scanners import registry
 from negpy.infrastructure.scanners.params import ScanParams
+from negpy.infrastructure.simulated import gphoto as sim_gphoto
 from negpy.infrastructure.simulated import scanlight
 from negpy.infrastructure.simulated.gphoto import MODEL, SimGphoto
 from negpy.infrastructure.simulated.scanner import SimulatedBackend
@@ -247,3 +249,44 @@ def test_a_blend_calibration_measures_the_sensor_leak_on_the_simulated_rig(camer
     mixing = np.linalg.inv(np.array(result.sensor_matrix).reshape(3, 3))
     leaks = mixing[~np.eye(3, dtype=bool)]
     assert np.diag(mixing) == pytest.approx([1.0] * 3) and np.all((leaks > 0) & (leaks < 0.2))
+
+
+def _record(monkeypatch, seconds: tuple[int, int], iso: int) -> None:
+    """Make every simulated still carry an EXIF directory with this exposure, as a camera's RAW does."""
+    # tifffile drops an Exif pointer, so a stand-in tag becomes one after the write.
+    still, stand_in, exif_ifd = SimGphoto.still_dng, 34664, 34665
+    monkeypatch.setattr(sim_gphoto, "_DNG_TAGS", [*sim_gphoto._DNG_TAGS, (stand_in, "I", 1, (1,), True)])
+
+    def with_exif(self, dose=None):
+        data = still(self, dose)
+        data += b"\0" * (len(data) % 2)
+        entries = struct.pack("<HHHIIHHIHHI", 2, 33434, 5, 1, len(data) + 30, 34855, 3, 1, iso, 0, 0)
+        entry = struct.pack("<HHII", stand_in, 4, 1, 1)
+        assert data.count(entry) == 1
+        return data.replace(entry, struct.pack("<HHII", exif_ifd, 4, 1, len(data))) + entries + struct.pack("<II", *seconds)
+
+    monkeypatch.setattr(SimGphoto, "still_dng", with_exif)
+
+
+def test_a_shot_that_records_another_shutter_stops_the_calibration(camera, tmp_path, sim_env, monkeypatch):
+    light = Scanlight()
+    _record(monkeypatch, (1, 125), 400)
+    decode = lambda p: linear_demosaic(p, half_size=True)  # noqa: E731
+    try:
+        service = CalibrationService(light, camera, decode, recorded_exposure=recorded_exposure, settle_s=0.0)
+        with pytest.raises(RuntimeError, match="used a shutter speed of 0.008 s"):
+            service.calibrate(_REBATE, str(tmp_path / "cal"))
+    finally:
+        light.close()
+    (shot,) = tmp_path.glob("cal*")
+    assert recorded_exposure(str(shot)) == pytest.approx((1 / 125, 400.0))
+
+
+def test_a_raw_with_no_recorded_exposure_calibrates(camera, tmp_path, sim_env):
+    light = Scanlight()
+    decode = lambda p: linear_demosaic(p, half_size=True)  # noqa: E731
+    try:
+        service = CalibrationService(light, camera, decode, recorded_exposure=recorded_exposure, settle_s=0.0)
+        assert service.calibrate(_REBATE, str(tmp_path / "cal")).channels
+    finally:
+        light.close()

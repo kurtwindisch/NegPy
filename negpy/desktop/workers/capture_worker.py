@@ -1037,7 +1037,7 @@ class CaptureWorker(QObject):
         try:
             import tempfile
 
-            from negpy.infrastructure.capture.raw_demosaic import linear_demosaic
+            from negpy.infrastructure.capture.raw_demosaic import linear_demosaic, recorded_exposure
 
             light = self._ensure_light(req.port)
             if not self._holds_camera():
@@ -1050,6 +1050,7 @@ class CaptureWorker(QObject):
                 light,
                 camera,
                 lambda p: linear_demosaic(p, half_size=True),
+                recorded_exposure=recorded_exposure,
                 sleep=self._wait_between_exposures,  # Stop ends a wait before the next shot
                 settle_s=req.settle_s,
                 shot_delay_s=req.inter_exposure_delay_s,
@@ -1140,7 +1141,7 @@ class CaptureWorker(QObject):
         try:
             import tempfile
 
-            from negpy.infrastructure.capture.raw_demosaic import linear_demosaic
+            from negpy.infrastructure.capture.raw_demosaic import linear_demosaic, recorded_exposure
 
             self.sensor_response_progress.emit(0.0, "Connecting…")
             light = self._ensure_light(req.port)
@@ -1168,6 +1169,7 @@ class CaptureWorker(QObject):
                 light,
                 camera,
                 lambda p: linear_demosaic(p, half_size=True),
+                recorded_exposure=recorded_exposure,
                 sleep=_sleep,
                 settle_s=req.settle_s,
                 shot_delay_s=req.inter_exposure_delay_s,

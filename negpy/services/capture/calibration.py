@@ -74,6 +74,9 @@ MAX_LINEARITY_FRACTION = 0.02
 # slowest shutter, or a clip guard that pulled the LED down hard. Aborts the run as
 # "under". A smaller undershoot still counts as on-target.
 MAX_TARGET_UNDER_FRACTION = 0.2
+# A shot this far off in the RAW's own record was not taken as the solver assumes. Wider than the
+# rounding of a shutter label, narrower than one third-stop step.
+MAX_RECORDED_DRIFT_STOPS = 0.25
 # Probe budget = the whole reachable range, so the loop can only end by resolving, never
 # by exhaustion. Exhaustion would mislabel a blinding over-exposure as "no signal". Worst
 # case is ~9 shutter halvings + 3 LED halvings + the final measurement.
@@ -498,6 +501,7 @@ class CalibrationService:
         demosaic: DemosaicFn,
         *,
         source_clip: Optional[Callable[[str, int, Roi], tuple[float, float]]] = None,
+        recorded_exposure: Optional[Callable[[str], tuple[Optional[float], Optional[float]]]] = None,
         sleep: Callable[[float], None] = time.sleep,
         settle_s: float = 0.4,
         shot_delay_s: float = 0.0,
@@ -509,6 +513,8 @@ class CalibrationService:
         # None = the rawpy default; tests inject a stub so the hardware-free path never
         # touches rawpy.
         self._source_clip = source_clip
+        self._recorded_exposure = recorded_exposure  # path -> (shutter seconds, ISO) from the RAW; None = no check
+        self._first_iso: Optional[float] = None
         self._sleep = sleep
         self._settle_s = settle_s
         self._shot_delay_s = shot_delay_s  # Channel Delay: some bodies drop a shutter write right after a shot
@@ -862,7 +868,40 @@ class CalibrationService:
             self._sleep(self._shot_delay_s)
         written = self._camera.capture(path, shutter=shutter)
         self._shot_taken = True
+        self._check_recorded_exposure(written, shutter)
         return self._demosaic(written), written
+
+    def _check_recorded_exposure(self, path: str, shutter: Optional[str]) -> None:
+        """Stop when the RAW records another shutter speed than requested, or an ISO that changed during
+        the run: the solver scales every reading by the one and assumes the other is fixed."""
+        if self._recorded_exposure is None:
+            return
+        try:
+            seconds, iso = self._recorded_exposure(path)
+        except Exception as exc:  # a file with no readable record is no reason to end the run
+            logger.warning("calibration shot: could not read the recorded exposure: %s", exc)
+            return
+        logger.info("calibration shot: requested %s, file records %s s at ISO %s", shutter, seconds, iso)
+        if shutter and seconds and abs(np.log2(seconds / shutter_seconds(shutter))) > MAX_RECORDED_DRIFT_STOPS:
+            raise RuntimeError(
+                tr(
+                    "The camera used a shutter speed of {actual} s, but NegPy set {wanted} s. Set the camera to Manual (M), then calibrate again.",
+                    actual=f"{seconds:.3g}",
+                    wanted=f"{shutter_seconds(shutter):.3g}",
+                )
+            )
+        if iso is None:
+            return
+        if self._first_iso is None:
+            self._first_iso = iso
+        elif abs(np.log2(iso / self._first_iso)) > MAX_RECORDED_DRIFT_STOPS:
+            raise RuntimeError(
+                tr(
+                    "The camera changed the ISO from {first} to {now} during the run. Turn off Auto ISO in the camera menu, then calibrate again.",
+                    first=f"{self._first_iso:.0f}",
+                    now=f"{iso:.0f}",
+                )
+            )
 
 
 def _channel_status(measured: float, linearity_clip: float, plateau_clip: float, target: int) -> str:

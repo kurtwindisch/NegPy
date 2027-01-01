@@ -142,6 +142,10 @@ If the target is out of reach, the run stops at the probe and a pop-up says what
 over-exposed, close the aperture or lower the ISO; under-exposed, open up or raise the ISO.
 No preset is saved. Adjust and calibrate again in the window, which stays open.
 
+The run also stops if the camera does not hold the exposure. NegPy compares the shutter speed that
+each RAW file records with the speed it set, and checks that the ISO stays the same. Set the camera
+to Manual (M) and turn off Auto ISO in its menu, then calibrate again.
+
 **Presets.** A selected preset shows read-only, with its RGB levels, ISO, shutter and
 aperture. The scan sets that exposure on the body before every frame. The dropdown holds your
 own presets and the built-ins you have added from **+** › **Built-in Presets**; a built-in stays

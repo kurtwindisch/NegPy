@@ -66,6 +66,15 @@ def as_shot_wb(path: str) -> Optional[list]:
         return camera_wb_multipliers(raw)
 
 
+def recorded_exposure(path: str) -> tuple[Optional[float], Optional[float]]:
+    """The (shutter seconds, ISO) the body wrote into the RAW; None for a value it did not record."""
+    import rawpy
+
+    with rawpy.imread(path) as raw:
+        seconds, iso = float(raw.other.shutter_speed), float(raw.other.iso_speed)
+    return (seconds if np.isfinite(seconds) and seconds > 0 else None, iso if np.isfinite(iso) and iso > 0 else None)
+
+
 def linear_demosaic(path: str, half_size: bool = False) -> np.ndarray:
     """Decode one RAW to a sensor-native, linear, 16-bit HxWx3 array (R=0, G=1, B=2).
 

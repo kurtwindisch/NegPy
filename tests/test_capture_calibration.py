@@ -739,3 +739,47 @@ def test_a_sensor_measuring_triplet_run_solves_as_trichrome_and_measures_the_unm
     mixed = k * (levels + 0.15 * (levels.sum() - levels))  # a Blend frame: each LED alone, added up on the sensor
     unmixed = np.array(result.sensor_matrix).reshape(3, 3) @ mixed
     assert unmixed == pytest.approx(k * levels, rel=1e-6)
+
+
+# ---- the exposure the RAW records ------------------------------------------
+
+
+def _recording_service(light, cam, recorded):
+    return CalibrationService(
+        light,
+        cam,
+        _make_demosaic(light, cam),
+        source_clip=lambda *_a: (0.0, 0.0),
+        recorded_exposure=recorded,
+        sleep=lambda _s: None,
+    )
+
+
+def test_a_shutter_the_body_did_not_use_stops_the_run():
+    light, cam = FakeLight(), FakeCamera()
+    with pytest.raises(RuntimeError, match="used a shutter speed of 0.008 s"):
+        _calibrate(_recording_service(light, cam, lambda _p: (1 / 125, 100.0)))
+    assert light.last == (0, 0, 0)
+
+
+def test_an_iso_that_changes_during_the_run_stops_it():
+    light, cam = FakeLight(), FakeCamera()
+    isos = iter([100.0, 400.0])
+    with pytest.raises(RuntimeError, match="ISO from 100 to 400"):
+        _calibrate(_recording_service(light, cam, lambda _p: (shutter_seconds(cam.last_shutter), next(isos))))
+
+
+def _unreadable(_path):
+    raise OSError("no record")
+
+
+@pytest.mark.parametrize("recorded", [lambda _p: (None, None), _unreadable], ids=["absent", "unreadable"])
+def test_a_raw_without_a_recorded_exposure_still_calibrates(recorded):
+    light, cam = FakeLight(), FakeCamera()
+    assert set(_calibrate(_recording_service(light, cam, recorded)).channels) == {"R", "G", "B"}
+
+
+def test_rounded_shutter_records_do_not_stop_the_run():
+    light, cam = FakeLight(), FakeCamera()
+    true = lambda _p: (true_seconds(cam.last_shutter, SHUTTER_CANDIDATES), 100.0)  # noqa: E731
+    assert set(_calibrate(_recording_service(light, cam, true)).channels) == {"R", "G", "B"}
